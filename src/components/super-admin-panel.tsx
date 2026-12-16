@@ -191,12 +191,12 @@ export function SuperAdminPanel({
                 id="superadmin-pin"
                 type="password"
                 inputMode="numeric"
-                maxLength={6}
+                maxLength={32}
                 autoFocus
                 placeholder="••••"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                className="mt-1.5 h-12 w-full rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 text-center text-lg tracking-[0.4em] text-[var(--ink-primary)] tabular-nums focus:border-[var(--ink-primary)] focus:outline-none"
+                className="mt-1.5 h-12 w-full rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 text-center text-lg tracking-[0.2em] text-[var(--ink-primary)] tabular-nums focus:border-[var(--ink-primary)] focus:outline-none"
               />
             </div>
 
@@ -213,9 +213,11 @@ export function SuperAdminPanel({
               Entrar al Panel Maestro
             </button>
 
-            <p className="pt-1 text-center text-xs text-[var(--ink-secondary)] tabular-nums">
-              PIN maestro demo: <span className="font-semibold">0000</span>
-            </p>
+            {masterPin === "0000" && (
+              <p className="pt-1 text-center text-xs text-[var(--ink-secondary)] tabular-nums">
+                PIN maestro demo: <span className="font-semibold">0000</span>
+              </p>
+            )}
           </form>
 
           <div className="mt-5 border-t border-[var(--surface-border)] pt-4 text-center">

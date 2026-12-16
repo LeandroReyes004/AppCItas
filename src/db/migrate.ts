@@ -124,7 +124,12 @@ async function migrate() {
     "CREATE INDEX IF NOT EXISTS reviews_tenant_idx ON reviews(tenant_id)"
   );
 
-  console.log("Esquema SQLite/Turso verificado correctamente.");
+  const dbTarget = (process.env.DATABASE_URL ?? "file:./data/booking.db").startsWith(
+    "libsql://"
+  )
+    ? "Turso (remoto)"
+    : "SQLite (local)";
+  console.log(`Esquema verificado correctamente en ${dbTarget}.`);
 }
 
 migrate()
