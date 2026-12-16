@@ -45,6 +45,7 @@ export function RegisterBusinessForm() {
   const [adminPin, setAdminPin] = useState("1234");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoError, setLogoError] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -94,6 +95,7 @@ export function RegisterBusinessForm() {
           accentColor,
           adminPin,
           logoUrl,
+          acceptedTerms,
         }),
       });
 
@@ -475,6 +477,35 @@ export function RegisterBusinessForm() {
           </div>
         </div>
 
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-3.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+          <input
+            type="checkbox"
+            required
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--surface-border)] accent-[#0F172A]"
+          />
+          <span>
+            Acepto los{" "}
+            <Link
+              href="/terminos"
+              target="_blank"
+              className="font-medium text-[var(--ink-primary)] underline"
+            >
+              Términos y Condiciones
+            </Link>{" "}
+            y la{" "}
+            <Link
+              href="/privacidad"
+              target="_blank"
+              className="font-medium text-[var(--ink-primary)] underline"
+            >
+              Política de Privacidad
+            </Link>
+            .
+          </span>
+        </label>
+
         {errorMessage && (
           <p
             role="alert"
@@ -486,7 +517,7 @@ export function RegisterBusinessForm() {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !acceptedTerms}
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-medium text-white transition-opacity disabled:opacity-50"
           style={{ backgroundColor: accentColor }}
         >

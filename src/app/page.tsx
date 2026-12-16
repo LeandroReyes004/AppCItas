@@ -205,8 +205,22 @@ export default async function HomePage() {
       </main>
 
       <footer className="border-t border-[var(--surface-border)] bg-[var(--surface-card)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 text-xs text-[var(--ink-secondary)] lg:px-8">
-          <span>Reservas · Sistema multi-empresa</span>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[var(--ink-secondary)] lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>Reservas · Sistema multi-empresa</span>
+            <Link href="/terminos" className="hover:text-[var(--ink-primary)]">
+              Términos
+            </Link>
+            <Link
+              href="/privacidad"
+              className="hover:text-[var(--ink-primary)]"
+            >
+              Privacidad
+            </Link>
+            <Link href="/cookies" className="hover:text-[var(--ink-primary)]">
+              Cookies
+            </Link>
+          </div>
           <Link
             href="/superadmin"
             className="inline-flex items-center gap-1.5 font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"

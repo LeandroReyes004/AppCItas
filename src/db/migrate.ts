@@ -18,6 +18,7 @@ async function migrate() {
       address TEXT,
       admin_pin TEXT NOT NULL DEFAULT '1234',
       active INTEGER NOT NULL DEFAULT 1,
+      terms_accepted_at TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
@@ -42,6 +43,11 @@ async function migrate() {
   if (!existingCols.has("active")) {
     await sqliteClient.execute(
       "ALTER TABLE tenants ADD COLUMN active INTEGER NOT NULL DEFAULT 1"
+    );
+  }
+  if (!existingCols.has("terms_accepted_at")) {
+    await sqliteClient.execute(
+      "ALTER TABLE tenants ADD COLUMN terms_accepted_at TEXT"
     );
   }
 

@@ -4,6 +4,11 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { services, staff, tenants } from "@/db/schema";
 import {
+  buildOwnerSessionToken,
+  getCookieOptions,
+  OWNER_COOKIE_NAME,
+} from "@/lib/auth";
+import {
   getStarterServicesForCategory,
   RESERVED_SLUGS,
   slugify,
@@ -62,6 +67,13 @@ export async function POST(request: Request) {
   const ownerName =
     typeof body.ownerName === "string" ? body.ownerName.trim().slice(0, 60) : "";
   const logoUrl = isValidLogoUrl(body.logoUrl) ? body.logoUrl : null;
+
+  if (body.acceptedTerms !== true) {
+    return NextResponse.json(
+      { error: "Debes aceptar los Términos y la Política de Privacidad." },
+      { status: 400 }
+    );
+  }
 
   if (name.length < 2) {
     return NextResponse.json(
@@ -126,6 +138,7 @@ export async function POST(request: Request) {
     address,
     adminPin,
     active: true,
+    termsAcceptedAt: new Date().toISOString(),
   };
 
   const starterServices = getStarterServicesForCategory(category);
@@ -154,11 +167,14 @@ export async function POST(request: Request) {
     }
   });
 
-  return NextResponse.json(
+  const { token, maxAge } = buildOwnerSessionToken(newTenant.id, newTenant.slug);
+  const res = NextResponse.json(
     {
       tenant: newTenant,
       starterServicesCount: starterServices.length,
     },
     { status: 201 }
   );
+  res.cookies.set(OWNER_COOKIE_NAME, token, getCookieOptions(maxAge));
+  return res;
 }

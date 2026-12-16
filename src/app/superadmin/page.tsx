@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SuperAdminPanel } from "@/components/super-admin-panel";
+import { SuperAdminPinGate } from "@/components/superadmin-pin-gate";
 import { getSuperAdminOverview } from "@/db/queries";
+import { requireSuperAdminAccess } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -10,14 +12,17 @@ export const metadata: Metadata = {
 };
 
 export default async function SuperAdminPage() {
+  const authorized = await requireSuperAdminAccess();
+  if (!authorized) {
+    return <SuperAdminPinGate />;
+  }
+
   const overview = await getSuperAdminOverview();
-  const masterPin = process.env.SUPERADMIN_PIN ?? "0000";
 
   return (
     <SuperAdminPanel
       initialStats={overview.stats}
       initialRows={overview.rows}
-      masterPin={masterPin}
     />
   );
 }

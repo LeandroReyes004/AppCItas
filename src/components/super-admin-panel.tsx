@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   Calendar,
@@ -31,21 +32,13 @@ type SuperAdminStats = {
 type SuperAdminPanelProps = {
   initialStats: SuperAdminStats;
   initialRows: SuperAdminTenantRow[];
-  masterPin: string;
 };
-
-const STORAGE_KEY = "booking-superadmin-unlocked";
 
 export function SuperAdminPanel({
   initialStats,
   initialRows,
-  masterPin,
 }: SuperAdminPanelProps) {
-  const [unlocked, setUnlocked] = useState(true);
-  const [pinChecked, setPinChecked] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [pinError, setPinError] = useState("");
-
+  const router = useRouter();
   const [stats, setStats] = useState<SuperAdminStats>(initialStats);
   const [rows, setRows] = useState<SuperAdminTenantRow[]>(initialRows);
   const [search, setSearch] = useState("");
@@ -54,16 +47,6 @@ export function SuperAdminPanel({
   );
   const [refreshing, setRefreshing] = useState(false);
   const [busyTenantId, setBusyTenantId] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      setUnlocked(localStorage.getItem(STORAGE_KEY) === "1");
-    } catch {
-      setUnlocked(false);
-    } finally {
-      setPinChecked(true);
-    }
-  }, []);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -86,30 +69,13 @@ export function SuperAdminPanel({
     [rows, filteredRows, selectedTenantId]
   );
 
-  function handlePinSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pinInput.trim() === masterPin) {
-      setUnlocked(true);
-      setPinError("");
-      setPinInput("");
-      try {
-        localStorage.setItem(STORAGE_KEY, "1");
-      } catch {
-        // Ignore storage error
-      }
-    } else {
-      setPinError("PIN maestro incorrecto.");
-    }
-  }
-
-  function handleLock() {
-    setUnlocked(false);
-    setPinInput("");
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore storage error
-    }
+  async function handleLock() {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "superadmin" }),
+    });
+    router.refresh();
   }
 
   async function handleRefresh() {
@@ -159,78 +125,6 @@ export function SuperAdminPanel({
     } finally {
       setBusyTenantId(null);
     }
-  }
-
-  if (pinChecked && !unlocked) {
-    return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center px-4">
-        <div className="w-full rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-6">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F172A] text-white">
-              <Shield className="h-5 w-5" />
-            </span>
-            <div>
-              <h1 className="text-base font-semibold text-[var(--ink-primary)]">
-                Panel Maestro
-              </h1>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Control de todas tus empresas clientes
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handlePinSubmit} className="mt-5 space-y-3">
-            <div>
-              <label
-                htmlFor="superadmin-pin"
-                className="block text-xs font-medium text-[var(--ink-secondary)]"
-              >
-                PIN maestro
-              </label>
-              <input
-                id="superadmin-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={32}
-                autoFocus
-                placeholder="••••"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                className="mt-1.5 h-12 w-full rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 text-center text-lg tracking-[0.2em] text-[var(--ink-primary)] tabular-nums focus:border-[var(--ink-primary)] focus:outline-none"
-              />
-            </div>
-
-            {pinError && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">
-                {pinError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#0F172A] text-sm font-medium text-white"
-            >
-              Entrar al Panel Maestro
-            </button>
-
-            {masterPin === "0000" && (
-              <p className="pt-1 text-center text-xs text-[var(--ink-secondary)] tabular-nums">
-                PIN maestro demo: <span className="font-semibold">0000</span>
-              </p>
-            )}
-          </form>
-
-          <div className="mt-5 border-t border-[var(--surface-border)] pt-4 text-center">
-            <Link
-              href="/"
-              className="text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            >
-              Volver al inicio
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
   }
 
   return (

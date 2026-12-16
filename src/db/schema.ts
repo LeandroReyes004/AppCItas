@@ -26,6 +26,7 @@ export const tenants = sqliteTable("tenants", {
   address: text("address"),
   adminPin: text("admin_pin").notNull().default("1234"),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
+  termsAcceptedAt: text("terms_accepted_at"),
   createdAt: text("created_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),

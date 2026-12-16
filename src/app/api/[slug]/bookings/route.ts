@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { getTenantBySlug } from "@/db/queries";
 import { bookings, services, staff } from "@/db/schema";
+import { requireOwnerAccess } from "@/lib/auth";
 import {
   computeAvailableSlots,
   minutesToTime,
@@ -21,6 +22,10 @@ export async function GET(
       { error: "Negocio no encontrado" },
       { status: 404 }
     );
+  }
+
+  if (!(await requireOwnerAccess(tenant.id))) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
@@ -69,6 +74,9 @@ export async function POST(
 
   // Admin quick slot block
   if (body.type === "block") {
+    if (!(await requireOwnerAccess(tenant.id))) {
+      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    }
     const durationMin = Math.max(
       15,
       Math.min(480, Number(body.durationMin) || tenant.slotDurationMin)
@@ -101,6 +109,12 @@ export async function POST(
   }
 
   // Client booking flow
+  if (!tenant.active) {
+    return NextResponse.json(
+      { error: "Las reservas de este negocio están pausadas temporalmente." },
+      { status: 403 }
+    );
+  }
   const serviceId =
     typeof body.serviceId === "string" ? body.serviceId.trim() : "";
   const customerName =

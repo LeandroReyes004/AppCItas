@@ -34,17 +34,8 @@ export function OwnerLoginCard({ compact = false }: OwnerLoginCardProps) {
         return;
       }
 
-      try {
-        if (data.role === "superadmin") {
-          localStorage.setItem("booking-superadmin-unlocked", "1");
-        } else if (data.slug) {
-          localStorage.setItem(`booking-admin-pin-ok:${data.slug}`, "1");
-        }
-      } catch {
-        // Ignore storage errors
-      }
-
       router.push(data.redirectTo);
+      router.refresh();
     } catch {
       setError("Error de conexión. Intenta de nuevo.");
     } finally {

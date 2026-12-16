@@ -63,8 +63,19 @@ export default async function TenantPublicPage({ params }: PageProps) {
         reviews={reviews}
       />
 
-      <footer className="mt-10 flex items-center justify-between border-t border-[var(--surface-border)] pt-5 text-xs text-[var(--ink-secondary)]">
-        <span>{tenant.name}</span>
+      <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--surface-border)] pt-5 text-xs text-[var(--ink-secondary)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{tenant.name}</span>
+          <Link href="/terminos" className="hover:text-[var(--ink-primary)]">
+            Términos
+          </Link>
+          <Link href="/privacidad" className="hover:text-[var(--ink-primary)]">
+            Privacidad
+          </Link>
+          <Link href="/cookies" className="hover:text-[var(--ink-primary)]">
+            Cookies
+          </Link>
+        </div>
         <Link
           href={`/${tenant.slug}/admin`}
           className="font-medium text-[var(--ink-primary)] underline-offset-4 hover:underline"

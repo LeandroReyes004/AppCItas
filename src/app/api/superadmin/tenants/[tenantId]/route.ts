@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { tenants } from "@/db/schema";
+import { requireSuperAdminAccess } from "@/lib/auth";
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await context.params;
+  if (!(await requireSuperAdminAccess())) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 });
@@ -49,6 +53,9 @@ export async function DELETE(
   context: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await context.params;
+  if (!(await requireSuperAdminAccess())) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
   const deleted = await db
     .delete(tenants)
     .where(eq(tenants.id, tenantId))

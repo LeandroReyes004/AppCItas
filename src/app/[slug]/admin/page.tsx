@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
+import { OwnerPinGate } from "@/components/owner-pin-gate";
 import { getTenantAdminSnapshot, getTenantBySlug } from "@/db/queries";
+import { requireOwnerAccess } from "@/lib/auth";
 import { getTodayIsoDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,24 @@ export default async function TenantAdminPage({
   searchParams,
 }: PageProps) {
   const { slug } = await params;
+  const tenant = await getTenantBySlug(slug);
+
+  if (!tenant) {
+    notFound();
+  }
+
+  const authorized = await requireOwnerAccess(tenant.id);
+  if (!authorized) {
+    return (
+      <OwnerPinGate
+        slug={tenant.slug}
+        name={tenant.name}
+        accentColor={tenant.accentColor}
+        logoUrl={tenant.logoUrl}
+      />
+    );
+  }
+
   const { tab } = await searchParams;
   const initialTab =
     tab === "servicios" || tab === "ajustes" ? tab : "agenda";

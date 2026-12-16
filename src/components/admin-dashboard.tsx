@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Ban,
   BarChart3,
@@ -87,6 +88,7 @@ export function AdminDashboard({
   initialBookings,
   initialPerformance,
 }: AdminDashboardProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<AdminTab>(initialTab);
   const [agendaView, setAgendaView] = useState<"day" | "performance">("day");
   const [tenant, setTenant] = useState<Tenant>(initialTenant);
@@ -97,13 +99,6 @@ export function AdminDashboard({
     useState<PerformanceReport>(initialPerformance);
   const [perfDays, setPerfDays] = useState<7 | 30>(30);
   const [loadingPerformance, setLoadingPerformance] = useState<boolean>(false);
-
-  // PIN session (persisted in localStorage)
-  const pinStorageKey = `booking-admin-pin-ok:${initialTenant.slug}`;
-  const [unlocked, setUnlocked] = useState<boolean>(true);
-  const [pinChecked, setPinChecked] = useState<boolean>(false);
-  const [pinInput, setPinInput] = useState<string>("");
-  const [pinError, setPinError] = useState<string>("");
 
   // Agenda state
   const [selectedDate, setSelectedDate] = useState<string>(initialDate);
@@ -167,18 +162,10 @@ export function AdminDashboard({
 
   useEffect(() => {
     setOrigin(window.location.origin);
-    try {
-      const saved = localStorage.getItem(pinStorageKey);
-      setUnlocked(saved === "1");
-      if (typeof Notification !== "undefined") {
-        setNotifStatus(Notification.permission);
-      }
-    } catch {
-      setUnlocked(false);
-    } finally {
-      setPinChecked(true);
+    if (typeof Notification !== "undefined") {
+      setNotifStatus(Notification.permission);
     }
-  }, [pinStorageKey]);
+  }, []);
 
   const serviceMap = useMemo(
     () => new Map(services.map((s) => [s.id, s])),
@@ -200,30 +187,13 @@ export function AdminDashboard({
     }
   }
 
-  function handlePinSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pinInput.trim() === tenant.adminPin) {
-      setUnlocked(true);
-      setPinError("");
-      setPinInput("");
-      try {
-        localStorage.setItem(pinStorageKey, "1");
-      } catch {
-        // Ignore storage error
-      }
-    } else {
-      setPinError("PIN incorrecto. Verifica e intenta de nuevo.");
-    }
-  }
-
-  function handleLockSession() {
-    setUnlocked(false);
-    setPinInput("");
-    try {
-      localStorage.removeItem(pinStorageKey);
-    } catch {
-      // Ignore storage error
-    }
+  async function handleLockSession() {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "owner" }),
+    });
+    router.refresh();
   }
 
   async function fetchBookingsForDate(dateIso: string) {
@@ -556,81 +526,6 @@ export function AdminDashboard({
     } catch {
       setNotifMessage("No se pudo mostrar el aviso de prueba.");
     }
-  }
-
-  // PIN gate view
-  if (pinChecked && !unlocked) {
-    return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center px-4">
-        <div className="w-full rounded-xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-6">
-          <div className="flex items-center gap-3">
-            <span
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-white"
-              style={{ backgroundColor: tenant.accentColor }}
-            >
-              <Lock className="h-5 w-5" />
-            </span>
-            <div>
-              <h1 className="text-base font-semibold text-[var(--ink-primary)]">
-                {tenant.name}
-              </h1>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Panel del dueño
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handlePinSubmit} className="mt-5 space-y-3">
-            <div>
-              <label
-                htmlFor="admin-pin"
-                className="block text-xs font-medium text-[var(--ink-secondary)]"
-              >
-                Ingresa tu PIN de acceso
-              </label>
-              <input
-                id="admin-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                autoFocus
-                placeholder="••••"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                className="mt-1.5 h-12 w-full rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] px-4 text-center text-lg tracking-[0.4em] text-[var(--ink-primary)] tabular-nums focus:border-[var(--ink-primary)] focus:outline-none"
-              />
-            </div>
-
-            {pinError && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">
-                {pinError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-white/10 text-sm font-medium text-white"
-              style={{ backgroundColor: tenant.accentColor }}
-            >
-              Entrar al panel
-            </button>
-
-            <p className="pt-1 text-center text-xs text-[var(--ink-secondary)] tabular-nums">
-              PIN de demostración: <span className="font-semibold">1234</span>
-            </p>
-          </form>
-
-          <div className="mt-5 border-t border-[var(--surface-border)] pt-4 text-center">
-            <Link
-              href={`/${tenant.slug}`}
-              className="text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            >
-              Volver a la página de reservas
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
   }
 
   const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;

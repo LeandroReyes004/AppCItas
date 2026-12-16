@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { getTenantBySlug } from "@/db/queries";
 import { reviews } from "@/db/schema";
+import { requireOwnerAccess } from "@/lib/auth";
 
 export async function PATCH(
   request: Request,
@@ -15,6 +16,10 @@ export async function PATCH(
       { error: "Negocio no encontrado" },
       { status: 404 }
     );
+  }
+
+  if (!(await requireOwnerAccess(tenant.id))) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);

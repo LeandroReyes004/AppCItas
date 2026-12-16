@@ -1,8 +1,33 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { tenants } from "@/db/schema";
+import {
+  buildOwnerSessionToken,
+  buildSuperAdminSessionToken,
+  getCookieOptions,
+  OWNER_COOKIE_NAME,
+  SUPERADMIN_COOKIE_NAME,
+  timingSafeEqualString,
+} from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit({
+    key: `auth:login:${ip}`,
+    limit: 12,
+    windowMs: 15 * 60 * 1000,
+  });
+
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: `Demasiados intentos. Espera ${Math.ceil(rl.retryAfterSec / 60)} min e intenta de nuevo.`,
+      },
+      { status: 429 }
+    );
+  }
+
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 });
@@ -25,18 +50,21 @@ export async function POST(request: Request) {
     .trim();
   const digitsOnly = identifierRaw.replace(/\D/g, "");
 
-  // Optional direct Super Admin login if user enters "admin" or "maestro" + master PIN
+  // Direct Super Admin login
   const masterPin = process.env.SUPERADMIN_PIN ?? "0000";
   if (
     (normalized === "admin" ||
       normalized === "superadmin" ||
       normalized === "maestro") &&
-    pin === masterPin
+    timingSafeEqualString(pin, masterPin)
   ) {
-    return NextResponse.json({
+    const { token, maxAge } = buildSuperAdminSessionToken();
+    const res = NextResponse.json({
       role: "superadmin",
       redirectTo: "/superadmin",
     });
+    res.cookies.set(SUPERADMIN_COOKIE_NAME, token, getCookieOptions(maxAge));
+    return res;
   }
 
   const allTenants = await db.select().from(tenants);
@@ -50,18 +78,21 @@ export async function POST(request: Request) {
     return codeMatch || slugMatch || idMatch || phoneMatch;
   });
 
-  if (!matched || matched.adminPin !== pin) {
+  if (!matched || !timingSafeEqualString(pin, matched.adminPin)) {
     return NextResponse.json(
       { error: "ID de empresa o PIN incorrecto. Verifica tus datos." },
       { status: 401 }
     );
   }
 
-  return NextResponse.json({
+  const { token, maxAge } = buildOwnerSessionToken(matched.id, matched.slug);
+  const res = NextResponse.json({
     role: "owner",
     slug: matched.slug,
     companyCode: matched.companyCode,
     name: matched.name,
     redirectTo: `/${matched.slug}/admin`,
   });
+  res.cookies.set(OWNER_COOKIE_NAME, token, getCookieOptions(maxAge));
+  return res;
 }

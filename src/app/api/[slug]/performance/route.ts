@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTenantBySlug, getTenantPerformance } from "@/db/queries";
+import { requireOwnerAccess } from "@/lib/auth";
 
 export async function GET(
   request: Request,
@@ -12,6 +13,10 @@ export async function GET(
       { error: "Negocio no encontrado" },
       { status: 404 }
     );
+  }
+
+  if (!(await requireOwnerAccess(tenant.id))) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
